@@ -1,0 +1,18 @@
+# deps / build
+node_modules/
+dist/
+dist-ssr/
+.venv/
+__pycache__/
+*.pyc
+
+# secrets
+.env
+.env.local
+*.local
+
+# logs / OS / editor
+*.log
+.DS_Store
+.idea/
+.vscode/

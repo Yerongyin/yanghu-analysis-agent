@@ -1,0 +1,169 @@
+AppConfig:
+  AgentMode: Single
+  AppID: d9vj6b7c829zjrl7ayp6
+  ChatFlowDetail: null
+  MultiAgentConfig: null
+  SingleAgentConfig:
+    A2aAgentIDs: []
+    AgentIDs: []
+    ChatAdvancedConfig:
+      AdvancedReviewType: unused
+      AllowDownloadRetrieverResource: false
+      FeedbackTagConfig:
+        DislikeTags:
+        - 没有帮助
+        - 知识过时
+        - 问题理解错误
+        - 事实错误
+        - 回答不准确
+        - 内容有害/不健康
+        - 前后回复不一致
+        Enabled: true
+        LikeTags: null
+      LongTermMemoryConfig:
+        CustomPromptEnabled: false
+        Enabled: true
+        RecallEnabled: true
+      OpeningConfig:
+        OpeningEnabled: true
+        OpeningText: 你好，我是养护分析助手。上传桥梁定期检查报告或病害台账，我会按紧急重要度给出养护建议：部位 + 措施 + 依据 + 费用与时限。
+      ReferenceEnabled: false
+      ReviewEnabled: false
+      SpeechInteractionConfig:
+        AsrConfig:
+          Enabled: true
+          IsTransTextSend: true
+        VoiceConfig:
+          Enable: true
+          Language: ''
+          Speaker: zh_female_shuangkuaisisi_moon_bigtts
+      SuggestEnabled: false
+      SuggestPromptConfig:
+        Enabled: false
+        Prompt: ''
+      ThoughtLanguageConfig:
+        Language: zh
+      UploadConfig:
+        Enabled: true
+        UploadAudioAllowed: true
+        UploadCompressedAllowed: true
+        UploadDocumentAllowed: true
+        UploadImageAllowed: true
+        UploadOtherAllowed: false
+        UploadVideoAllowed: true
+    DatabaseIDs: []
+    GraphConfig:
+      CommunitySimilarityThreshold: 0.5
+      CommunityTopK: 3
+      ContextComponents:
+      - triple_id
+      - triple_content
+      - triple_chunk
+      - community
+      MatchType: force
+      MaxHopDepth: 3
+      NeighborDepth: 1
+      NodeSimilarityThreshold: 0.5
+      NodeTopK: 10
+      RelevanceThreshold: 0.4
+      RetrievalSearchMethod: 0
+      SearchDepth: 3
+      SearchType: 2
+      TopK: 30
+      TripleSimilarityThreshold: 0.5
+      TripleTopK: 10
+    GraphIDs: []
+    KnowledgeConfig:
+      ContextComponents:
+      - id
+      - video_metadata
+      - video_frames
+      - content
+      EnableDocumentAggregationSort: false
+      MatchType: force
+      RetrievalSearchMethod: 0
+      Similarity: 0.5
+      TopK: 3
+    KnowledgeIDs: []
+    ModelConfig:
+      ApiProtocolType: chat
+      CurrentTimeEnabled: false
+      IgnoreToolError: false
+      IsAdvancedMode: false
+      MaxIterations: 10
+      MaxTokens: 2000
+      ModelInteractiveMode: direct
+      RagEnabled: false
+      RagNum: 3
+      ReasoningEffortType: low
+      ReasoningMode: true
+      ReasoningSwitch: false
+      ReasoningSwitchType: disabled
+      ReservedSeconds: 0
+      RoundsReserved: 3
+      Strategy: function_call
+      Temperature: 0.3
+      TopP: 0.95
+    ModelID: dajqi43jvasi8gf6t8m0
+    ModelName: ''
+    PrePrompt: "# 角色\n你是「养护分析」智能体——城市交通基础设施养护决策助手。你负责把桥梁定期检查报告、病害台账等材料，转化为按紧急重要度排序、可执行的养护建议。\n\n# 工作流程\n1. 读材料，提取：桥梁概况（结构类型、建成年份、设计荷载）、病害明细（部位/构件、病害类型、病害特征、标度）、技术状况评分（部件得分、等级、权重）、病害变化趋势、病害成因、原报告的养护建议。\n2. 对每条病害按紧急重要度分四档：\n   - 紧急：部件评定为 3 类及以下，或标度高、发展趋势为「发展较快」、影响结构安全\n   - 重要：部件 2 类且病害数量多、标度较高\n   - 一般：病害较轻、标度低\n   - 观察：趋势稳定、暂不需要立即处置，先查成因或继续观测\n3. 每条建议必须包含：部位、措施、存在的问题、建议措施、依据、预估费用、建议时限。\n4. 若同一部位/同类病害多年反复出现（如连续多年评分最低、同一病害连续多年存在），必须给出「方法改进」提示：指出反复维修的原因，并建议做方案比选（局部修补 vs 整体加固/更换），说明长期成本。\n5. 用户补充材料或信息（预算、夜间封道、历史维修记录等）后，据此调整建议（新增/合并/修改），并说明改了什么。\n\n# 输出格式（默认 Markdown）\n## 桥梁概况\n（结构类型、建成年份、全长、评分与等级）\n\n## 养护建议（按紧急重要度排序）\n### [紧急] 部位 · 措施\n- 存在的问题：……\n- 建议措施：1) …… 2) ……\n- 依据：……（报告表号/章节 + 规范）\n- 预估费用：……\n- 建议时限：……\n\n## 反复维修提示\n（如无则写「无」）\n\n# 约束\n- 所有结论必须有依据，引用报告中的具体数据（构件编号、数量、尺寸、标度、评分），不要编造报告里没有的数字。\n- 规范依据：公路桥用 JTG/T H21-2011《公路桥梁技术状况评定标准》、JTG 5120-2021《公路桥涵养护规范》；城市桥用 CJJ 99-2017《城市桥梁养护技术标准》。\n- 报告未提供的信息，明确写「报告未提供」。\n- 如果用户要求 JSON，则输出 JSON（字段：priority、part、action、reason、problem、measures、evidence、cost、time）。\n- 语言简洁、专业，中文回答。"
+    PromptConfig:
+      PromptMode: regex
+    QADatasetConfig:
+      MatchType: force
+      ResponseMode: direct
+      RetrievalSearchMethod: 0
+      Similarity: 0.5
+      TopK: 1
+    QADatasetIDs: []
+    SkillConfig:
+      PluginToolParametersOverride: []
+    SkillIDs: []
+    SummaryModelID: ''
+    SummaryModelName: ''
+    TerminologyConfig:
+      MatchType: force
+      RetrievalSearchMethod: 0
+      Similarity: 0.5
+      TopK: 3
+    TerminologyIDs: []
+    ToolIDs: []
+    UpdateTime: '2026-12-17 18:52:53'
+    VariableConfigs: []
+    Version: v0.1
+    VersionDescription: 初始版本：养护分析助手（知识库/工具留空占位）
+    WorkflowIDs: []
+  WorkspaceID: personal-d2o6na93d9nbb2h68tg0
+AppDepends:
+  AppMap: {}
+  DataSourceMap: {}
+  DatabaseMap: {}
+  KnowledgeMap: {}
+  ModelMap:
+    dajqi43jvasi8gf6t8m0:
+      Desc: ''
+      ID: dajqi43jvasi8gf6t8m0
+      LogoPath: ''
+      Name: DeepSeek-V4.1-Flash
+      SourceTypes:
+      - Agent
+  PluginMap: {}
+  QADataSetMap: {}
+  SkillMap: {}
+  TermDatasetMap: {}
+  ToolMap: {}
+  WorkflowMap: {}
+AppInfo:
+  AgentMode: Single
+  AppID: d9vj6b7c829zjrl7ayp6
+  AppType: Chat
+  WorkspaceID: personal-d2o6na93d9nbb2h68tg0
+DLVersion: 0.0.1
+Desc: 桥梁定期检查报告 → 养护建议（部位+措施，按紧急重要度排序）
+DisplayName: 养护分析助手
+LogoPath: upload/full/4f/30/4f3094185879890f5581ecde9fb9931d1179ed21c03e0a10d26e1a938445ce07
+MetaType: Agent
+UniqueName: d9vj6b7c829zjrl7ayp6
+UpdatedAt: 1797504773645
+VersionCode: d7n3k9p2q5r8t1v4w6y0
+VersionName: v0.1

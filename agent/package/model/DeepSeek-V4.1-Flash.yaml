@@ -1,0 +1,19 @@
+DLVersion: 0.0.1
+DeletedAt: null
+Desc: ""
+DisplayName: DeepSeek-V4.1-Flash
+Implement: openai
+IsDefault: true
+IsPublic: true
+Key: DeepSeek-V4.1-Flash
+LogoPath: ""
+MetaType: Model
+Source: custom
+SourceTypes:
+- Agent
+TenantId: "1000000000"
+Type: text-generation
+UniqueName: dajqi43jvasi8gf6t8m0
+UpdatedAt: 1794281712000
+VersionCode: ""
+VersionName: ""
