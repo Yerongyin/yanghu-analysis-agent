@@ -1,0 +1,264 @@
+.intakeCover {
+  position: fixed;
+  inset: 0;
+  background: #081d3c77;
+  display: grid;
+  place-items: center;
+  z-index: 56;
+  padding: 3vh 3vw;
+}
+.intake {
+  width: min(1180px, 94vw);
+  height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.intake > h3,
+.intake .tabs,
+.intake footer {
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.intakeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.fields,
+.livePreview,
+.history {
+  padding: 20px;
+  overflow: auto;
+}
+.livePreview {
+  background: var(--bg);
+}
+.liveModel {
+  position: relative;
+  height: clamp(160px, 36vh, 400px);
+  border-radius: 12px;
+  background: linear-gradient(150deg, #e9f2ff, #afc9dd);
+  margin: 15px 0;
+}
+.livePreview h3,
+.fields h4,
+.fields details {
+  margin: 18px 0 12px;
+}
+.livePreview p,
+.livePreview small,
+.fields small {
+  display: block;
+  margin-top: 8px;
+}
+.formcols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.fields label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 0;
+}
+.fields input,
+.fields textarea,
+.fields select {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+  color: var(--ink);
+  font: inherit;
+  background: var(--paper);
+}
+.fields textarea {
+  resize: vertical;
+  width: 100%;
+  min-height: 90px;
+  margin-bottom: 12px;
+}
+.fields .dropzone {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  white-space: normal;
+  border: 1px dashed var(--blue);
+  padding: 15px;
+  color: var(--blue);
+  background: var(--pale);
+  margin-bottom: 10px;
+}
+.gallery,
+.uploads {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+}
+.gallery button {
+  padding: 0;
+  position: relative;
+}
+.gallery img,
+.uploads img {
+  width: 84px;
+  height: 63px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.gallery svg {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  color: white;
+  background: #14274088;
+}
+.intake footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.intake summary {
+  font-weight: 600;
+  color: var(--blue);
+  margin-bottom: 8px;
+}
+.recordEdit td,
+.recordEdit th {
+  padding: 4px;
+}
+.history article {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.history p,
+.fields details p,
+.livePreview,
+.fields b {
+  overflow-wrap: anywhere;
+}
+.fields .actions b {
+  flex: 1;
+}
+.intake footer span {
+  color: #ba6823;
+}
+@media (max-width: 1250px) {
+  header {
+    gap: 6px;
+  }
+  nav button {
+    padding-inline: 7px;
+  }
+  .tools {
+    gap: 4px;
+  }
+}
+@media (max-width: 780px) {
+  .intakeCover {
+    padding: 0;
+  }
+  .intake {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .intakeGrid {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .intakeGrid > * {
+    overflow: visible;
+    padding: 12px;
+  }
+  .intake .tabs,
+  .intake footer {
+    padding: 7px;
+    gap: 3px;
+  }
+  .intake button,
+  header .tools button {
+    font-size: 12px;
+    padding: 6px;
+    gap: 3px;
+  }
+  .intake .tabs svg {
+    display: none;
+  }
+  .tools button svg {
+    width: 14px;
+  }
+  .intake footer span {
+    font-size: 11px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .tools {
+    margin-left: auto;
+  }
+  .tools .soft {
+    padding: 5px;
+  }
+  .livePreview {
+    padding-bottom: 40px;
+  }
+}
+.draftinfo {
+  color: var(--blue);
+  padding: 10px;
+  background: var(--pale);
+  margin: 8px 0;
+  border-radius: 7px;
+}
+@media (max-width: 780px) {
+  .intakeGrid > .fields,
+  .intakeGrid > .livePreview {
+    flex: none;
+    width: 100%;
+    overflow: visible;
+  }
+  .intakeGrid .gallery {
+    overflow: auto;
+  }
+  .intake .liveModel {
+    height: 220px;
+  }
+  .intake .actions {
+    flex-wrap: wrap;
+  }
+  .intake .actions b {
+    min-width: 0;
+  }
+  .intake .history article {
+    overflow-wrap: anywhere;
+  }
+}
+.typeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+  background: var(--paper);
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.typeTabs button {
+  padding: 6px;
+  font-size: 13px;
+}
+.livePreview .liveModel {
+  height: clamp(145px, 30vh, 340px);
+}

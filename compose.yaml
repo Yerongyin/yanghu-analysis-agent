@@ -1,0 +1,13 @@
+services:
+  s5:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18110:8010"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data:ro
+      - ./state:/state
+    environment:
+      BRIDGE_STATE: /state

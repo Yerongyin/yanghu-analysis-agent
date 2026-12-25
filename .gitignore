@@ -1,18 +1,20 @@
-# deps / build
-node_modules/
-dist/
-dist-ssr/
-.venv/
-__pycache__/
-*.pyc
-
-# secrets
 .env
-.env.local
-*.local
-
-# logs / OS / editor
+data/
+*.db
+*.pdf
+*.xlsx
+*.zip
+*.jpeg
+*.jpg
 *.log
-.DS_Store
-.idea/
-.vscode/
+__pycache__/
+.venv/
+node_modules/
+fixture.json
+qa.cjs
+*.png
+!ui/public/city.png
+!ui/dist/city.png
+!docs/screenshots/*.jpg
+!docs/screenshots/*.png
+state/

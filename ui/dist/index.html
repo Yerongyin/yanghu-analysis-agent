@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>桥养智析 · S5 沪嘉高速</title>
+    <style>
+      html, body { background: #050f18; }
+      #root { min-height: 100vh; background: #050f18; }
+      .s5-boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+      .s5-boot span {
+        width: 44px; height: 44px; border-radius: 50%;
+        border: 2px solid rgba(34,223,199,.22); border-top-color: #22dfc7;
+        box-shadow: 0 0 26px rgba(34,223,199,.25);
+        animation: s5spin 1s linear infinite;
+      }
+      @keyframes s5spin { to { transform: rotate(360deg); } }
+      .s5-shard-canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 99998; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) { .s5-boot span { animation: none; } }
+    </style>
+    <script type="module" crossorigin src="/assets/index-Bq7mBFCK.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DG6qho41.css">
+  </head>
+  <body style="margin: 0">
+    <div id="root"><div class="s5-boot" aria-hidden="true"><span></span></div></div>
+
+    <script>
+/* ===== S5 碎裂转场引擎 v2：扩散切线 → 切出小方块悬浮 → 0.2s 掉落 ===== */
+(function(){
+  var FX = window.S5FX = {};
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var TILE = 14;      /* 方块边长（更小的方块） */
+  var HOVER = 0.5;    /* 被切下后悬浮多久 */
+  var FALL = 0.2;     /* 掉落消失时长 */
+  var PAD = 1.5;      /* 切块后的缝隙 */
+
+  function rnd(i){ var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  function buildGrid(w, h){
+    var cols = Math.ceil(w / TILE), rows = Math.ceil(h / TILE);
+    var cx0 = w / 2, cy0 = h / 2;
+    var maxD = Math.sqrt(cx0 * cx0 + cy0 * cy0);
+    var tiles = [];
+    for (var r = 0; r < rows; r++) {
+      for (var q = 0; q < cols; q++) {
+        var x = q * TILE, y = r * TILE;
+        var ww = Math.min(TILE, w - x), hh = Math.min(TILE, h - y);
+        var cx = x + ww / 2, cy = y + hh / 2;
+        var d = Math.sqrt((cx - cx0) * (cx - cx0) + (cy - cy0) * (cy - cy0)) / maxD;
+        var id = r * cols + q;
+        tiles.push({ x: x, y: y, w: ww, h: hh, cx: cx, cy: cy, d: d,
+          r1: rnd(id * 1.7), r2: rnd(id * 2.9), r3: rnd(id * 4.3) });
+      }
+    }
+    tiles.sort(function(a, b){ return a.d - b.d; });
+    return { tiles: tiles, maxD: maxD };
+  }
+
+  function layer(w, h, dpr){
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    var g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c: c, g: g };
+  }
+
+  /* 完整层：整块黑幕（或镜面快照）+ 细网格 */
+  function buildBase(w, h, dpr, img){
+    var L = layer(w, h, dpr), g = L.g;
+    if (img) g.drawImage(img, 0, 0, w, h);
+    else { g.fillStyle = '#030b13'; g.fillRect(0, 0, w, h); }
+    g.strokeStyle = img ? 'rgba(120,255,245,0.10)' : 'rgba(34,223,199,0.10)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (var x = 0; x <= w; x += TILE) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); }
+    for (var y = 0; y <= h; y += TILE) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); }
+    g.stroke();
+    return L.c;
+  }
+
+  /* 切块层：每块向内缩出缝隙 + 轻微错位 + 青色描边（悬浮态） */
+  function buildCut(w, h, dpr, img, tiles){
+    var L = layer(w, h, dpr), g = L.g;
+    var p = PAD;
+    for (var i = 0; i < tiles.length; i++) {
+      var t = tiles[i];
+      var jx = (t.r1 - 0.5) * 1.5, jy = (t.r2 - 0.5) * 1.5;   /* 轻微错位 → 悬浮感 */
+      var x = t.x + p + jx, y = t.y + p + jy, ww = t.w - p * 2, hh = t.h - p * 2;
+      if (ww <= 0 || hh <= 0) continue;
+      if (img) {
+        g.fillStyle = '#04101a';
+        g.fillRect(t.x, t.y, t.w, t.h);            /* 缝隙处压暗 */
+        g.drawImage(img, t.x, t.y, t.w, t.h, x, y, ww, hh);
+        g.strokeStyle = 'rgba(170,255,249,' + (0.18 + t.r3 * 0.22) + ')';
+      } else {
+        var k = t.r3;
+        g.fillStyle = 'rgb(' + Math.round(6 + k * 5) + ',' + Math.round(17 + k * 8) + ',' + Math.round(25 + k * 9) + ')';
+        g.fillRect(x, y, ww, hh);
+        g.strokeStyle = 'rgba(34,223,199,' + (0.14 + t.r1 * 0.18) + ')';
+      }
+      g.lineWidth = 1;
+      g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh - 1);
+    }
+    return L.c;
+  }
+
+  /* 把当前页面拍成 canvas 快照（SVG foreignObject 方案，纯本地） */
+  FX.snapshot = function(){
+    return new Promise(function(resolve){
+      try {
+        document.documentElement.classList.add('s5-snap');
+        if (!document.getElementById('s5-snap-style')) {
+          var st = document.createElement('style'); st.id = 's5-snap-style';
+          st.textContent = '.s5-snap *, .s5-snap *::before, .s5-snap *::after { animation: none !important; transition: none !important; }';
+          document.head.appendChild(st);
+        }
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){
+            try {
+              var w = window.innerWidth, h = window.innerHeight;
+              var html = new XMLSerializer().serializeToString(document.documentElement);
+              var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject x="0" y="0" width="100%" height="100%">' + html + '</foreignObject></svg>';
+              var img = new Image();
+              img.onload = function(){
+                try {
+                  var c = document.createElement('canvas'); c.width = w; c.height = h;
+                  c.getContext('2d').drawImage(img, 0, 0, w, h);
+                  resolve(c);
+                } catch (e) { resolve(null); }
+              };
+              img.onerror = function(){ resolve(null); };
+              img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            } catch (e) { resolve(null); }
+          });
+        });
+      } catch (e) { resolve(null); }
+    });
+  };
+
+  /* 碎裂：image=null → 黑幕；image=canvas → 镜面（页面快照） */
+  FX.shatter = function(opts){
+    opts = opts || {};
+    var WAVE = opts.wave == null ? 1.2 : opts.wave;
+    var FALLT = opts.fall == null ? FALL : opts.fall;
+    var HOLD = opts.hold == null ? 0.12 : opts.hold;
+    var HOVER_T = opts.hover == null ? HOVER : opts.hover;
+    var img = opts.image || null;
+    var done = opts.onDone || function(){};
+
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+
+    var w = window.innerWidth, h = window.innerHeight;
+    var canvas = document.createElement('canvas');
+    canvas.className = 's5-shard-canvas';
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99998;pointer-events:none;';
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    var grid = buildGrid(w, h);
+    var tiles = grid.tiles;
+    var maxD = grid.maxD;
+
+    var baseLayer = buildBase(w, h, DPR, img);
+    var cutLayer = buildCut(w, h, DPR, img, tiles);
+
+    for (var i = 0; i < tiles.length; i++) {
+      tiles[i].cutAt = tiles[i].d * WAVE;
+      tiles[i].fallAt = tiles[i].cutAt + HOVER_T;
+    }
+    var lastEnd = WAVE + HOVER_T + 0.08 + FALLT;
+    var t0 = performance.now() + HOLD * 1000;
+    var finished = false;
+
+    function drawFall(t, p){
+      var e = p;
+      var fade = 1 - Math.pow(p, 1.5);
+      var tx = t.cx + (t.r1 - 0.5) * 28 * e;
+      var ty = t.cy + (40 + t.r2 * 95) * e;
+      var rot = (t.r2 - 0.5) * 1.5 * e;
+      var tilt = Math.min(1.25, (0.6 + t.r3 * 0.8) * e);
+      var sy = Math.max(0.08, Math.cos(tilt));
+      var pad = PAD;
+      /* 直接合成 平移+旋转+压扁 矩阵，省掉 save/restore（大面积时性能关键） */
+      var co = Math.cos(rot), si = Math.sin(rot);
+      ctx.globalAlpha = fade;
+      ctx.setTransform(DPR * co, DPR * si, -DPR * si * sy, DPR * co * sy, tx * DPR, ty * DPR);
+      if (img) ctx.drawImage(img, t.x, t.y, t.w, t.h, -t.w / 2 + pad, -t.h / 2 + pad, t.w - pad * 2, t.h - pad * 2);
+      else { ctx.fillStyle = '#081a26'; ctx.fillRect(-t.w / 2 + pad, -t.h / 2 + pad, t.w - pad * 2, t.h - pad * 2); }
+      ctx.strokeStyle = img ? 'rgba(170,255,249,0.6)' : 'rgba(34,223,199,0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-t.w / 2 + pad + 0.5, -t.h / 2 + pad + 0.5, t.w - pad * 2 - 1, t.h - pad * 2 - 1);
+    }
+
+    function frame(now){
+      if (finished) return;
+      var t = (now - t0) / 1000;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, w, h);
+
+      var cutR = t > 0 ? Math.min(maxD + 4, (t / WAVE) * maxD) : 0;
+      var rf = t > HOVER_T ? Math.min(maxD + 4, ((t - HOVER_T) / WAVE) * maxD) : 0;
+
+      /* 1) 完整层：只画扩散线圆外 */
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      if (cutR > 0) ctx.arc(w / 2, h / 2, cutR, 0, Math.PI * 2);
+      ctx.clip('evenodd');
+      ctx.drawImage(baseLayer, 0, 0, w, h);
+      ctx.restore();
+
+      /* 2) 切块悬浮层：扩散圆内、掉落圈外 */
+      if (cutR > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, cutR, 0, Math.PI * 2);
+        if (rf > 0) ctx.arc(w / 2, h / 2, rf, 0, Math.PI * 2, true);
+        ctx.clip();
+        ctx.drawImage(cutLayer, 0, 0, w, h);
+        ctx.restore();
+      }
+
+      /* 3) 掉落圈边界上被裁掉一角的悬浮块：整块补画 */
+      if (rf > 0) {
+        var lim = rf + TILE + 4;
+        for (var k = 0; k < tiles.length; k++) {
+          var tk = tiles[k];
+          if (tk.d * maxD > lim) break;
+          if (tk.fallAt > t) {
+            var pp = PAD, jx = (tk.r1 - 0.5) * 1.5, jy = (tk.r2 - 0.5) * 1.5;
+            var dx = tk.x + pp + jx, dy = tk.y + pp + jy, dw = tk.w - pp * 2, dh = tk.h - pp * 2;
+            if (dw > 0 && dh > 0) ctx.drawImage(cutLayer, dx * DPR, dy * DPR, dw * DPR, dh * DPR, dx, dy, dw, dh);
+          }
+        }
+      }
+
+      /* 4) 掉落的方块：0.2s 快速下坠 */
+      for (var i2 = 0; i2 < tiles.length; i2++) {
+        var tl = tiles[i2];
+        if (tl.fallAt > t) break;
+        var p2 = (t - tl.fallAt) / FALLT;
+        if (p2 > 0 && p2 < 1) drawFall(tl, p2);
+      }
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.globalAlpha = 1;
+
+      /* 扩散切线（亮环 + 内圈 + 光晕） */
+      if (t >= 0 && t <= WAVE) {
+        var prog = t / WAVE, rad = prog * maxD;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(150,255,248,' + (0.9 * (1 - prog) + 0.12) + ')';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = 'rgba(34,223,199,1)';
+        ctx.shadowBlur = 30;
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.max(0, rad - 16), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(120,255,246,' + (0.28 * (1 - prog)) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* 掉落前沿环：切线后方 HOVER 秒处的圆（与掉落边界重合） */
+      if (rf > 0 && rf < maxD) {
+        var pf = rf / maxD;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, rf, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(120,255,246,' + (0.26 * (1 - pf)) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* 中心爆闪 */
+      if (t >= 0 && t < 0.4) {
+        var f = 1 - t / 0.4;
+        var g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, 300);
+        g.addColorStop(0, 'rgba(190,255,250,' + (0.5 * f) + ')');
+        g.addColorStop(1, 'rgba(34,223,199,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(w / 2 - 300, h / 2 - 300, 600, 600);
+      }
+
+      if (t < lastEnd) requestAnimationFrame(frame);
+      else { finished = true; canvas.remove(); done(); }
+    }
+    frame(performance.now());   /* 同步画首帧，避免闪原页面 */
+  };
+})();
+</script>
+
+    <script>
+      (function () {
+        /* 等 React 渲染出 .app 后，用黑幕碎裂展开首页 */
+        var started = false;
+        function reveal() {
+          if (started) return;
+          if (!document.querySelector(".app")) return;
+          started = true;
+          window.S5FX.shatter({ wave: 1.4, hold: 0.08 });
+        }
+        var timer = setInterval(reveal, 50);
+        window.addEventListener("load", reveal);
+        setTimeout(function () { clearInterval(timer); }, 30000);
+
+        /* 登录后顶栏的「退出」入口（不动 React 打包产物，用 DOM 注入） */
+        function addLogout() {
+          var tools = document.querySelector(".app header .tools");
+          if (!tools || tools.querySelector(".s5-logout")) return;
+          var a = document.createElement("a");
+          a.className = "soft s5-logout";
+          a.href = "/logout";
+          a.textContent = "退出";
+          a.title = "退出登录";
+          a.setAttribute("aria-label", "退出登录");
+          a.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:7px;font-size:13px;";
+          tools.appendChild(a);
+        }
+        new MutationObserver(addLogout).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener("DOMContentLoaded", addLogout);
+        addLogout();
+      })();
+    </script>
+  </body>
+</html>
